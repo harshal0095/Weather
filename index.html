@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Dashboard</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: "Segoe UI", sans-serif;
+            background: #0d1321;
+            color: #fff;
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 80px;
+            background: #111827;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0;
+            gap: 30px;
+        }
+
+        .sidebar i {
+            font-size: 22px;
+            color: #9ca3af;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .sidebar i:hover {
+            color: #fff;
+            transform: scale(1.1);
+        }
+
+        /* Main container */
+        .main {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Search Bar */
+        .search-bar {
+            background: #1f2937;
+            padding: 12px 20px;
+            border-radius: 12px;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            outline: none;
+            background: #111827;
+            color: #fff;
+            font-size: 16px;
+        }
+
+        /* Layout Split */
+        .content {
+            display: flex;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .left {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .right {
+            flex: 1;
+            background: #1f2937;
+            border-radius: 16px;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        /* Weather Card */
+        .card {
+            background: #1f2937;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .current-weather {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .current-weather h1 {
+            font-size: 60px;
+            margin: 10px 0;
+        }
+
+        /* Hourly Forecast */
+        .hourly {
+            display: flex;
+            justify-content: space-between;
+            text-align: center;
+        }
+
+        .hour-card {
+            flex: 1;
+        }
+
+        .hour-card img {
+            width: 35px;
+        }
+
+        /* Extra Info */
+        .extra-info {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+
+        .info-box {
+            flex: 1;
+        }
+
+        /* Daily Forecast (Right Side) */
+        .day-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #374151;
+        }
+
+        .day-card:last-child {
+            border-bottom: none;
+        }
+
+        .day-card img {
+            width: 30px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <i class="fas fa-umbrella"></i>
+        <i class="fas fa-cloud-sun-rain"></i>
+        <i class="fas fa-map-marked-alt"></i>
+        <i class="fas fa-cog"></i>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+        <!-- Search Bar -->
+        <div class="search-bar">
+            <input type="text" id="search_value" placeholder="Search for cities">
+        </div>
+
+        <div class="content">
+            <!-- Left Side -->
+            <div class="left">
+                <!-- Current Weather -->
+                <div class="card current-weather" id="current-weather"></div>
+
+                <!-- Hourly Forecast -->
+                <div class="card">
+                    <h3>Today's Forecast</h3>
+                    <div class="hourly" id="hourly"></div>
+                </div>
+
+                <!-- Extra Info -->
+                <div class="card extra-info" id="extra-info"></div>
+            </div>
+
+            <!-- Right Side -->
+            <div class="right">
+                <h3>7-Day Forecast</h3>
+                <div id="daily"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Font Awesome Icons -->
+    <script src="https://kit.fontawesome.com/2d3a0b45c5.js" crossorigin="anonymous"></script>
+
+    <script>
+        let apiKey = "c242d0d781a1d9b8e6bed5238b1c2893";
+
+        document.querySelector('#search_value').addEventListener("keypress", function (e) {
+            if (e.key === "Enter") {
+                get_weather(e.target.value.trim());
+            }
+        });
+
+        async function get_weather(city) {
+            try {
+                // Current weather
+                let res1 = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`);
+                let current = await res1.json();
+
+                // Forecast (5 day / 3 hour)
+                let res2 = await fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${apiKey}&units=metric`);
+                let forecast = await res2.json();
+
+                display_current(current);
+                display_hourly(forecast);
+                display_daily(forecast);
+            } catch (err) {
+                alert("City not found!");
+            }
+        }
+
+        function display_current(data) {
+            let div = document.querySelector('#current-weather');
+            div.innerHTML = `
+        <div>
+          <h2>${data.name}, ${data.sys.country}</h2>
+          <p>Chance of rain: ${data.clouds.all}%</p>
+          <h1>${Math.round(data.main.temp)}°</h1>
+        </div>
+        <div>
+          <img src="https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png">
+        </div>
+      `;
+
+            document.querySelector('#extra-info').innerHTML = `
+        <div class="info-box">🌡 Real Feel <br><span>${Math.round(data.main.feels_like)}°</span></div>
+        <div class="info-box">💧 Humidity <br><span>${data.main.humidity}%</span></div>
+        <div class="info-box">🌬 Wind <br><span>${data.wind.speed} m/s</span></div>
+        <div class="info-box">☀ UV Index <br><span>3</span></div>
+      `;
+        }
+
+        function display_hourly(data) {
+            let hourly = document.querySelector('#hourly');
+            hourly.innerHTML = "";
+            for (let i = 0; i < 6; i++) {
+                let item = data.list[i];
+                let time = new Date(item.dt * 1000).getHours();
+                hourly.innerHTML += `
+          <div class="hour-card">
+            <p>${time}:00</p>
+            <img src="https://openweathermap.org/img/wn/${item.weather[0].icon}.png">
+            <p>${Math.round(item.main.temp)}°</p>
+          </div>
+        `;
+            }
+        }
+
+        function display_daily(data) {
+            let daily = document.querySelector('#daily');
+            daily.innerHTML = "";
+            let days = {};
+            data.list.forEach(item => {
+                let date = new Date(item.dt * 1000).toDateString();
+                if (!days[date]) {
+                    days[date] = item;
+                }
+            });
+            let count = 0;
+            for (let d in days) {
+                if (count >= 7) break;
+                let item = days[d];
+                daily.innerHTML += `
+          <div class="day-card">
+            <span>${d.split(" ")[0]}</span>
+            <img src="https://openweathermap.org/img/wn/${item.weather[0].icon}.png">
+            <span>${item.weather[0].main}</span>
+            <span>${Math.round(item.main.temp_max)} / ${Math.round(item.main.temp_min)}</span>
+          </div>
+        `;
+                count++;
+            }
+        }
+    </script>
+</body>
+
+</html>
